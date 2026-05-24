@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Выживание в Китае - Zombie Survival</title>
+    <style>
+        :root {
+            --bg-dark: #1a0a0a;
+            --red: #c41e3a;
+            --gold: #d4a017;
+            --gold-light: #f0d060;
+            --panel-bg: #1c0d0a;
+            --border: #8b0000;
+            --text: #e8d5b0;
+            --btn-hover: #e63946;
+            --zombie-green: #4a7c3f;
+            --boss-purple: #6b1a3a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0d0505;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Georgia', 'Times New Roman', serif;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            background-image: radial-gradient(ellipse at center, #1a0808 0%, #050101 100%);
+        }
+
+        #game-wrapper {
+            position: relative;
+            width: 1000px;
+            height: 650px;
+            border: 4px solid #8b0000;
+            border-radius: 8px;
+            box-shadow: 0 0 60px rgba(200, 30, 30, 0.5), 0 0 120px rgba(180, 20, 20, 0.25),
+                inset 0 0 30px rgba(0, 0, 0, 0.6);
+            overflow: hidden;
+            background: #0a0303;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* Overlay panels */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .overlay.active {
+            pointer-events: all;
+        }
+        .overlay.hidden {
+            display: none;
+        }
+
+        .panel {
+            background: linear-gradient(180deg, #1c0d0a 0%, #120505 100%);
+            border: 3px solid #8b0000;
+            border-radius: 12px;
+            padding: 30px 35px;
+            text-align: center;
+            color: #e8d5b0;
+            box-shadow: 0 0 40px rgba(180, 20, 20, 0.5), inset 0 0 20px rgba(0, 0, 0, 0.5);
+            position: relative;
+            max-width: 550px;
+            width: 90%;
+        }
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: 20px;
+            right: 20px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #d4a017, transparent);
+        }
+        .panel::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 20px;
+            right: 20px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #d4a017, transparent);
+        }
+
+        .panel h1 {
+            font-size: 2.2em;
+            color: #d4a017;
+            text-shadow: 0 0 20px rgba(212, 160, 23, 0.6);
+            margin-bottom: 8px;
+            letter-spacing: 3px;
+            font-weight: bold;
+        }
+        .panel h2 {
+            font-size: 1.5em;
+            color: #c41e3a;
+            margin-bottom: 15px;
+            letter-spacing: 1px;
+        }
+        .panel h3 {
+            font-size: 1.3em;
+            color: #f0d060;
+            margin-bottom: 10px;
+        }
+        .panel p {
+            margin: 6px 0;
+            font-size: 0.95em;
+            line-height: 1.5;
+            color: #c9b896;
+        }
+        .panel .subtitle {
+            color: #c41e3a;
+            font-size: 1em;
+            margin-bottom: 15px;
+            letter-spacing: 2px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 35px;
+            margin: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            letter-spacing: 1px;
+            border: 2px solid #d4a017;
+            background: linear-gradient(180deg, #8b1a1a 0%, #5a0a0a 100%);
+            color: #f0d060;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: inherit;
+            text-transform: uppercase;
+            pointer-events: all;
+        }
+        .btn:hover {
+            background: linear-gradient(180deg, #c41e3a 0%, #8b1a1a 100%);
+            border-color: #f0d060;
+            box-shadow: 0 0 25px rgba(200, 30, 50, 0.6);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+        .btn:active {
+            transform: scale(0.95);
+            transition: transform 0.1s;
+        }
+        .btn.small {
+            padding: 7px 18px;
+            font-size: 0.85em;
+            margin: 3px;
+        }
+        .btn.buy {
+            background: linear-gradient(180deg, #1a6b1a 0%, #0a3a0a 100%);
+            border-color: #4a8b3f;
+            color: #b8f0b0;
+        }
+        .btn.buy:hover {
+            background: linear-gradient(180deg, #2a8b2a 0%, #1a5a1a 100%);
+            border-color: #6fbf5f;
+            box-shadow: 0 0 20px rgba(60, 180, 40, 0.5);
+        }
+        .btn.owned {
+            background: linear-gradient(180deg, #3a3a3a 0%, #1a1a1a 100%);
+            border-color: #555;
+            color: #888;
+            cursor: default;
+            pointer-events: none;
+        }
+        .btn.equipped {
+            background: linear-gradient(180deg, #8b6a1a 0%, #5a3a0a 100%);
+            border-color: #d4a017;
+            color: #f0d060;
+            cursor: default;
+            pointer-events: none;
+            box-shadow: 0 0 15px rgba(212, 160, 23, 0.4);
+        }
+
+        .shop-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 12px 0;
+            text-align: left;
+        }
+        .shop-item {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid #4a3030;
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .shop-item .wpn-name {
+            font-weight: bold;
+            color: #f0d060;
+            font-size: 1em;
+        }
+        .shop-item .wpn-stats {
+            font-size: 0.78em;
+            color: #b8a080;
+            line-height: 1.4;
+        }
+        .shop-item .wpn-price {
+            font-weight: bold;
+            color: #d4a017;
+            font-size: 0.9em;
+            margin-top: 2px;
+        }
+        .shop-item .wpn-actions {
+            margin-top: 3px;
+        }
+
+        .coins-display {
+            font-size: 1.4em;
+            color: #f0d060;
+            font-weight: bold;
+            text-shadow: 0 0 15px rgba(240, 208, 96, 0.5);
+            margin: 10px 0;
+        }
+        .coins-display .coin-icon {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle, #f0d060 30%, #b8901a 100%);
+            border-radius: 50%;
+            margin-right: 5px;
+            vertical-align: middle;
+            box-shadow: 0 0 8px rgba(240, 200, 50, 0.6);
+        }
+
+        /* HUD */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            pointer-events: none;
+            z-index: 5;
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        #hud .hud-section {
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid #4a2020;
+            border-radius: 6px;
+            padding: 8px 14px;
+            color: #e8d5b0;
+            font-size: 0.9em;
+            backdrop-filter: blur(3px);
+        }
+        #hud .hp-bar-outer {
+            width: 140px;
+            height: 14px;
+            background: #2a0a0a;
+            border: 1px solid #6a2020;
+            border-radius: 7px;
+            overflow: hidden;
+            margin-top: 4px;
+        }
+        #hud .hp-bar-inner {
+            height: 100%;
+            background: linear-gradient(90deg, #c41e3a, #e85050);
+            border-radius: 6px;
+            transition: width 0.3s;
+        }
+        #hud .hp-bar-inner.low {
+            background: linear-gradient(90deg, #8b0000, #c41e3a);
+            animation: pulse-hp 0.6s infinite;
+        }
+        @keyframes pulse-hp {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+        #hud .wave-num {
+            font-size: 1.3em;
+            color: #f0d060;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(240, 208, 96, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-wrapper">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- HUD -->
+        <div id="hud">
+            <div class="hud-section" id="hud-left">
+                ❤️ Здоровье<br>
+                <div class="hp-bar-outer"><div class="hp-bar-inner" id="hpBar" style="width:100%"></div></div>
+                <span id="hpText">100/100</span>
+            </div>
+            <div class="hud-section" style="text-align:center;">
+                <span style="color:#c41e3a;">ВОЛНА</span><br>
+                <span class="wave-num" id="waveDisplay">1</span><span style="color:#888;">/100</span><br>
+                <span style="font-size:0.75em;color:#999;" id="zombieCount">Осталось: 0</span>
+            </div>
+            <div class="hud-section" style="text-align:right;">
+                🪙 Монеты<br>
+                <span style="color:#f0d060;font-weight:bold;font-size:1.1em;" id="coinDisplay">0</span><br>
+                <span style="font-size:0.7em;color:#aaa;">Оружие: <span id="weaponName" style="color:#f0d060;">Пистолет</span></span>
+            </div>
+        </div>
+
+        <!-- Главное меню -->
+        <div class="overlay active" id="menuOverlay">
+            <div class="panel">
+                <h1>🧟 ВЫЖИВАНИЕ В КИТАЕ 🧟</h1>
+                <p class="subtitle">• 殺僵尸 •</p>
+                <p>Орды зомби наступают на древнюю деревню.<br>Ты — последний защитник. Уничтожай нечисть,<br>зарабатывай монеты и покупай оружие в лавке!</p>
+                <p style="font-size:0.85em;color:#b8a080;">
+                    🎯 WASD — движение | Мышь — прицеливание | Клик — стрельба<br>
+                    🔫 1-5 — смена оружия | B — открыть лавку<br>
+                    💀 5 монет за зомби | 👹 30 монет за босса (каждые 10 волн)<br>
+                    🏆 Цель: пережить 100 волн!
+                </p>
+                <button class="btn" onclick="startGame()" style="font-size:1.3em;padding:15px 50px;margin-top:15px;">
+                    ⚔️ НАЧАТЬ ИГРУ ⚔️
+                </button>
+            </div>
+        </div>
+
+        <!-- Лавка -->
+        <div class="overlay hidden" id="shopOverlay">
+            <div class="panel" style="max-width:600px;">
+                <h2>🏮 ЛАВКА ОРУЖИЯ 🏮</h2>
+                <div class="coins-display">
+                    <span class="coin-icon"></span> Монеты: <span id="shopCoins">0</span>
+                </div>
+                <div class="shop-grid" id="shopGrid">
+                    <!-- Заполняется динамически -->
+                </div>
+                <button class="btn" onclick="closeShop()" style="margin-top:10px;">Закрыть лавку [B]</button>
+                <p style="font-size:0.75em;color:#887766;margin-top:8px;">Переключайте оружие клавишами 1-5</p>
+            </div>
+        </div>
+
+        <!-- Game Over -->
+        <div class="overlay hidden" id="gameOverOverlay">
+            <div class="panel">
+                <h1 style="color:#c41e3a;">💀 ВЫ ПОГИБЛИ 💀</h1>
+                <p>Зомби добрались до вас...</p>
+                <p>Вы продержались <span style="color:#f0d060;font-size:1.3em;" id="goWave">0</span> волн</p>
+                <p>Заработано монет: <span style="color:#f0d060;" id="goCoins">0</span></p>
+                <button class="btn" onclick="restartGame()">🔄 Попробовать снова</button>
+            </div>
+        </div>
+
+        <!-- Победа -->
+        <div class="overlay hidden" id="victoryOverlay">
+            <div class="panel">
+                <h1 style="color:#f0d060;">🏆 ПОБЕДА! 🏆</h1>
+                <p>Вы пережили все 100 волн!</p>
+                <p>Деревня спасена от нашествия зомби!</p>
+                <p style="color:#d4a017;">Вы — настоящий герой Китая! 🐉</p>
+                <button class="btn" onclick="restartGame()">🔄 Играть снова</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== ИГРА: ВЫЖИВАНИЕ В КИТАЕ ====================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const wrapper = document.getElementById('game-wrapper');
+
+        // Размеры канваса
+        const W = 1000;
+        const H = 650;
+        canvas.width = W;
+        canvas.height = H;
+
+        // ==================== СОСТОЯНИЕ ИГРЫ ====================
+        let gameState = 'menu'; // 'menu' | 'playing' | 'shop' | 'gameover' | 'victory'
+        let gamePaused = false;
+        let playerHP = 100;
+        let playerMaxHP = 100;
+        let coins = 0;
+        let currentWave = 1;
+        let zombiesRemaining = 0;
+        let zombiesSpawned = 0;
+        let waveActive = false;
+        let waveIntermission = false;
+        let intermissionTimer = 0;
+        const INTERMISSION_DURATION = 180; // ~3 секунды при 60fps
+        let invincibilityFrames = 0;
+        const INVINCIBILITY_DURATION = 30; // 0.5 секунды
+        let screenShake = 0;
+        let shakeX = 0;
+        let shakeY = 0;
+
+        // ==================== ОПРЕДЕЛЕНИЯ ОРУЖИЯ ====================
+        const weaponDefs = [
+            { id: 0, name: 'Пистолет', damage: 12, fireRate: 22, bulletSpeed: 10, bulletCount: 1, spread: 0.03,
+                aoe: false, aoeRadius: 0, price: 0, bulletColor: '#ffe066', bulletSize: 3, desc: 'Урон: 12 | Скорострельность: средняя' },
+            { id: 1, name: 'Дробовик', damage: 9, fireRate: 50, bulletSpeed: 8, bulletCount: 6, spread: 0.2, aoe: false,
+                aoeRadius: 0, price: 100, bulletColor: '#ff9944', bulletSize: 3, desc: 'Урон: 9×6 | Разброс | Ближний бой' },
+            { id: 2, name: 'АК-47', damage: 16, fireRate: 10, bulletSpeed: 12, bulletCount: 1, spread: 0.05, aoe: false,
+                aoeRadius: 0, price: 200, bulletColor: '#ffcc33', bulletSize: 3, desc: 'Урон: 16 | Высокая скорострельность' },
+            { id: 3, name: 'Пулемёт', damage: 14, fireRate: 5, bulletSpeed: 13, bulletCount: 1, spread: 0.08, aoe: false,
+                aoeRadius: 0, price: 400, bulletColor: '#ffaa00', bulletSize: 3, desc: 'Урон: 14 | Очень быстрый огонь' },
+            { id: 4, name: 'Базука', damage: 120, fireRate: 90, bulletSpeed: 6, bulletCount: 1, spread: 0.01, aoe: true,
+                aoeRadius: 80, price: 1000, bulletColor: '#ff4444', bulletSize: 7,
+        desc: 'Урон: 120 | Взрыв AoE 80px | Медленно' },
+        ];
+
+        // Инвентарь игрока (ID оружий, которыми владеет)
+        let ownedWeapons = [0]; // Начинаем с пистолета
+        let currentWeaponIndex = 0; // Индекс в ownedWeapons
+        let weaponCooldown = 0;
+
+        // ==================== ИГРОВЫЕ ОБЪЕКТЫ ====================
+        let player = null;
+        let zombies = [];
+        let bullets = [];
+        let particles = [];
+        let boss = null;
+
+        // ==================== КЛАСС ИГРОКА ====================
+        class Player {
+            constructor() {
+                this.x = W / 2;
+                this.y = H / 2;
+                this.radius = 18;
+                this.speed = 3.5;
+                this.angle = 0;
+                this.flashTimer = 0;
+            }
+            update() {
+                // Движение
+                let dx = 0,
+                    dy = 0;
+                if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
+                if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
+                if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
+                if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
+
+                // Нормализация
+                const len = Math.sqrt(dx * dx + dy * dy);
+                if (len > 0) {
+                    dx /= len;
+                    dy /= len;
+                }
+                this.x += dx * this.speed;
+                this.y += dy * this.speed;
+
+                // Границы
+                this.x = Math.max(this.radius + 5, Math.min(W - this.radius - 5, this.x));
+                this.y = Math.max(this.radius + 5, Math.min(H - this.radius - 5, this.y));
+
+                // Угол к мыши
+                this.angle = Math.atan2(mouseY - this.y, mouseX - this.x);
+
+                if (this.flashTimer > 0) this.flashTimer--;
+                if (invincibilityFrames > 0) invincibilityFrames--;
+            }
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+
+                // Тело
+                const bodyColor = (this.flashTimer > 0 && this.flashTimer % 4 < 2) ? '#ffffff' : '#e8c090';
+                ctx.fillStyle = bodyColor;
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#5a3a2a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Голова
+                ctx.fillStyle = (this.flashTimer > 0 && this.flashTimer % 4 < 2) ? '#ffffff' : '#f0d5b0';
+                ctx.beginPath();
+                ctx.arc(0, -this.radius - 6, 10, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#4a2a1a';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                // Шляпа (китайская коническая)
+                ctx.fillStyle = '#5a3020';
+                ctx.beginPath();
+                ctx.moveTo(-12, -this.radius - 14);
+                ctx.lineTo(12, -this.radius - 14);
+                ctx.lineTo(0, -this.radius - 28);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#3a1a0a';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                // Поля шляпы
+                ctx.fillStyle = '#6b3a28';
+                ctx.beginPath();
+                ctx.ellipse(0, -this.radius - 14, 14, 4, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Оружие в руках
+                const gunLen = 22;
+                const gunY = -4;
+                ctx.fillStyle = '#3a3a3a';
+                ctx.fillRect(8, gunY - 3, gunLen, 6);
+                ctx.fillStyle = '#555';
+                ctx.fillRect(gunLen + 5, gunY - 2, 8, 4);
+                // Ствол
+                ctx.fillStyle = '#222';
+                ctx.fillRect(gunLen + 10, gunY - 1.5, 10, 3);
+
+                ctx.restore();
+
+                // Свечение при неуязвимости
+                if (invincibilityFrames > 0 && invincibilityFrames % 6 < 3) {
+                    ctx.strokeStyle = 'rgba(255,255,200,0.6)';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius + 8, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+            takeDamage(amount) {
+                if (invincibilityFrames > 0) return;
+                playerHP -= amount;
+                this.flashTimer = 15;
+                invincibilityFrames = INVINCIBILITY_DURATION;
+                if (playerHP <= 0) {
+                    playerHP = 0;
+                    endGame();
+                }
+            }
+        }
+
+        // ==================== КЛАСС ЗОМБИ ====================
+        class Zombie {
+            constructor(wave) {
+                // Спавн с краёв карты
+                const side = Math.floor(Math.random() * 4);
+                switch (side) {
+                    case 0:
+                        this.x = Math.random() * W;
+                        this.y = -30;
+                        break;
+                    case 1:
+                        this.x = W + 30;
+                        this.y = Math.random() * H;
+                        break;
+                    case 2:
+                        this.x = Math.random() * W;
+                        this.y = H + 30;
+                        break;
+                    case 3:
+                        this.x = -30;
+                        this.y = Math.random() * H;
+                        break;
+                }
+                this.radius = 15 + Math.random() * 4;
+                this.speed = 0.7 + wave * 0.025 + Math.random() * 0.4;
+                this.hp = 18 + wave * 2.5;
+                this.maxHp = this.hp;
+                this.damage = 8 + wave * 0.6;
+                this.wobble = Math.random() * Math.PI * 2;
+                this.wobbleSpeed = 0.03 + Math.random() * 0.04;
+                this.attackCooldown = 0;
+                this.dead = false;
+                this.deathTimer = 0;
+            }
+            update(player) {
+                if (this.dead) {
+                    this.deathTimer--;
+                    return;
+                }
+                if (this.attackCooldown > 0) this.attackCooldown--;
+
+                const dx = player.x - this.x;
+                const dy = player.y - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 0.1) return;
+
+                const nx = dx / dist;
+                const ny = dy / dist;
+
+                // Движение к игроку с небольшим покачиванием
+                this.wobble += this.wobbleSpeed;
+                const wobbleOffset = Math.sin(this.wobble) * 0.4;
+                const moveX = nx + Math.cos(this.wobble * 1.7) * wobbleOffset;
+                const moveY = ny + Math.sin(this.wobble * 1.3) * wobbleOffset;
+                const moveLen = Math.sqrt(moveX * moveX + moveY * moveY);
+
+                this.x += (moveX / moveLen) * this.speed;
+                this.y += (moveY / moveLen) * this.speed;
+
+                // Столкновение с игроком
+                if (dist < player.radius + this.radius + 5) {
+                    if (this.attackCooldown <= 0) {
+                        player.takeDamage(this.damage);
+                        this.attackCooldown = 45; // ~0.75 сек между атаками
+                    }
+                    // Отталкивание
+                    const pushDist = player.radius + this.radius + 5 - dist;
+                    this.x -= nx * pushDist * 0.5;
+                    this.y -= ny * pushDist * 0.5;
+                }
+
+                // Отталкивание от других зомби
+                for (const other of zombies) {
+                    if (other === this || other.dead) continue;
+                    const odx = this.x - other.x;
+                    const ody = this.y - other.y;
+                    const odist = Math.sqrt(odx * odx + ody * ody);
+                    const minDist = this.radius + other.radius + 3;
+                    if (odist < minDist && odist > 0.01) {
+                        const onx = odx / odist;
+                        const ony = ody / odist;
+                        const push = (minDist - odist) * 0.3;
+                        this.x += onx * push;
+                        this.y += ony * push;
+                    }
+                }
+            }
+            draw(ctx) {
+                if (this.dead) {
+                    // Анимация смерти
+                    const alpha = Math.max(0, this.deathTimer / 25);
+                    ctx.fillStyle = `rgba(80,30,20,${alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y + (25 - this.deathTimer) * 0.5, this.radius * 1.2, 0, Math.PI * 2);
+                    ctx.fill();
+                    return;
+                }
+                // Тело зомби
+                ctx.fillStyle = '#5a7a4a';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#3a5a2a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Глаза
+                const eyeAngle = Math.atan2(player.y - this.y, player.x - this.x);
+                const eyeX = Math.cos(eyeAngle) * 5;
+                const eyeY = Math.sin(eyeAngle) * 5;
+                ctx.fillStyle = '#ff3333';
+                ctx.beginPath();
+                ctx.arc(this.x + eyeX - 4, this.y + eyeY - 4, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(this.x + eyeX + 4, this.y + eyeY - 4, 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Полоска HP
+                if (this.hp < this.maxHp) {
+                    const barW = this.radius * 2;
+                    const barH = 4;
+                    const barY = this.y - this.radius - 8;
+                    ctx.fillStyle = '#300000';
+                    ctx.fillRect(this.x - barW / 2, barY, barW, barH);
+                    ctx.fillStyle = '#c41e3a';
+                    ctx.fillRect(this.x - barW / 2, barY, barW * (this.hp / this.maxHp), barH);
+                }
+            }
+            takeDamage(amount) {
+                this.hp -= amount;
+                if (this.hp <= 0 && !this.dead) {
+                    this.dead = true;
+                    this.deathTimer = 25;
+                    coins += 5;
+                    spawnDeathParticles(this.x, this.y, '#5a7a4a', 8);
+                    zombiesRemaining--;
+                    updateHUD();
+                }
+            }
+        }
+
+        // ==================== КЛАСС БОССА ====================
+        class Boss {
+            constructor(wave) {
+                const side = Math.floor(Math.random() * 4);
+                switch (side) {
+                    case 0:
+                        this.x = W / 2;
+                        this.y = -50;
+                        break;
+                    case 1:
+                        this.x = W + 50;
+                        this.y = H / 2;
+                        break;
+                    case 2:
+                        this.x = W / 2;
+                        this.y = H + 50;
+                        break;
+                    case 3:
+                        this.x = -50;
+                        this.y = H / 2;
+                        break;
+                }
+                this.radius = 30;
+                this.speed = 1.0 + wave * 0.02;
+                this.hp = 150 + (wave / 10) * 60;
+                this.maxHp = this.hp;
+                this.damage = 22 + (wave / 10) * 4;
+                this.attackCooldown = 0;
+                this.dead = false;
+                this.deathTimer = 0;
+                this.glowPhase = 0;
+            }
+            update(player) {
+                if (this.dead) {
+                    this.deathTimer--;
+                    return;
+                }
+                if (this.attackCooldown > 0) this.attackCooldown--;
+                this.glowPhase += 0.06;
+
+                const dx = player.x - this.x;
+                const dy = player.y - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 0.1) return;
+                const nx = dx / dist;
+                const ny = dy / dist;
+
+                this.x += nx * this.speed;
+                this.y += ny * this.speed;
+
+                if (dist < player.radius + this.radius + 8) {
+                    if (this.attackCooldown <= 0) {
+                        player.takeDamage(this.damage);
+                        this.attackCooldown = 35;
+                        screenShake = 8;
+                    }
+                    const pushDist = player.radius + this.radius + 8 - dist;
+                    this.x -= nx * pushDist * 0.3;
+                    this.y -= ny * pushDist * 0.3;
+                }
+            }
+            draw(ctx) {
+                if (this.dead) {
+                    const alpha = Math.max(0, this.deathTimer / 40);
+                    ctx.fillStyle = `rgba(100,20,40,${alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y + (40 - this.deathTimer) * 0.6, this.radius * 1.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    return;
+                }
+                // Аура
+                const glowAlpha = 0.3 + Math.sin(this.glowPhase) * 0.2;
+                ctx.fillStyle = `rgba(200,30,30,${glowAlpha})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius + 15, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Тело босса
+                const grad = ctx.createRadialGradient(this.x, this.y, this.radius * 0.3, this.x, this.y, this.radius);
+                grad.addColorStop(0, '#8b2a3a');
+                grad.addColorStop(1, '#3a0a15');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#c41e3a';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Рога
+                ctx.fillStyle = '#2a0a0a';
+                ctx.beginPath();
+                ctx.moveTo(this.x - 10, this.y - this.radius);
+                ctx.lineTo(this.x - 8, this.y - this.radius - 18);
+                ctx.lineTo(this.x - 3, this.y - this.radius);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(this.x + 10, this.y - this.radius);
+                ctx.lineTo(this.x + 8, this.y - this.radius - 18);
+                ctx.lineTo(this.x + 3, this.y - this.radius);
+                ctx.fill();
+
+                // Глаза
+                const eyeAngle = Math.atan2(player.y - this.y, player.x - this.x);
+                ctx.fillStyle = '#ff0';
+                ctx.beginPath();
+                ctx.arc(this.x + Math.cos(eyeAngle) * 8 - 5, this.y + Math.sin(eyeAngle) * 8 - 4, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(this.x + Math.cos(eyeAngle) * 8 + 5, this.y + Math.sin(eyeAngle) * 8 - 4, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(this.x + Math.cos(eyeAngle) * 9 - 5, this.y + Math.sin(eyeAngle) * 9 - 4, 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(this.x + Math.cos(eyeAngle) * 9 + 5, this.y + Math.sin(eyeAngle) * 9 - 4, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Полоска HP
+                const barW = this.radius * 2.5;
+                const barH = 7;
+                const barY = this.y - this.radius - 20;
+                ctx.fillStyle = '#200000';
+                ctx.fillRect(this.x - barW / 2, barY, barW, barH);
+                const hpRatio = this.hp / this.maxHp;
+                const hpGrad = ctx.createLinearGradient(this.x - barW / 2, barY, this.x - barW / 2 + barW * hpRatio,
+                barY);
+                hpGrad.addColorStop(0, '#ff2222');
+                hpGrad.addColorStop(1, '#ff6600');
+                ctx.fillStyle = hpGrad;
+                ctx.fillRect(this.x - barW / 2, barY, barW * hpRatio, barH);
+                ctx.strokeStyle = '#ff4444';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(this.x - barW / 2, barY, barW, barH);
+
+                // Метка босса
+                ctx.fillStyle = '#ff4444';
+                ctx.font = 'bold 11px Georgia';
+                ctx.textAlign = 'center';
+                ctx.fillText('👹 БОСС', this.x, barY - 6);
+            }
+            takeDamage(amount) {
+                this.hp -= amount;
+                if (this.hp <= 0 && !this.dead) {
+                    this.dead = true;
+                    this.deathTimer = 40;
+                    coins += 30;
+                    spawnDeathParticles(this.x, this.y, '#ff4444', 25);
+                    spawnDeathParticles(this.x, this.y, '#ffaa00', 15);
+                    screenShake = 20;
+                    zombiesRemaining--;
+                    updateHUD();
+                }
+            }
+        }
+
+        // ==================== КЛАСС ПУЛИ ====================
+        class Bullet {
+            constructor(x, y, angle, weaponDef) {
+                this.x = x;
+                this.y = y;
+                this.angle = angle + (Math.random() - 0.5) * weaponDef.spread * 2;
+                this.speed = weaponDef.bulletSpeed;
+                this.damage = weaponDef.damage;
+                this.color = weaponDef.bulletColor;
+                this.size = weaponDef.bulletSize;
+                this.aoe = weaponDef.aoe;
+                this.aoeRadius = weaponDef.aoeRadius;
+                this.alive = true;
+                this.trail = [];
+            }
+            update() {
+                this.trail.push({ x: this.x, y: this.y });
+                if (this.trail.length > 6) this.trail.shift();
+                this.x += Math.cos(this.angle) * this.speed;
+                this.y += Math.sin(this.angle) * this.speed;
+                if (this.x < -50 || this.x > W + 50 || this.y < -50 || this.y > H + 50) {
+                    this.alive = false;
+                }
+            }
+            draw(ctx) {
+                // Трейл
+                if (this.trail.length > 1) {
+                    ctx.strokeStyle = this.color.replace(')', ',0.4)').replace('rgb',
+                        'rgba').replace('#ff', 'rgba(255,').replace('#fe', 'rgba(254,');
+                    if (this.color.startsWith('#')) {
+                        ctx.strokeStyle = 'rgba(255,200,100,0.3)';
+                    }
+                    ctx.lineWidth = this.size * 0.6;
+                    ctx.beginPath();
+                    ctx.moveTo(this.trail[0].x, this.trail[0].y);
+                    for (let i = 1; i < this.trail.length; i++) {
+                        ctx.lineTo(this.trail[i].x, this.trail[i].y);
+                    }
+                    ctx.stroke();
+                }
+                // Сама пуля
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size * 0.4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            checkHitZombie(zombie) {
+                if (zombie.dead) return false;
+                const dx = this.x - zombie.x;
+                const dy = this.y - zombie.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                return dist < zombie.radius + this.size + 2;
+            }
+            checkHitBoss(boss) {
+                if (!boss || boss.dead) return false;
+                const dx = this.x - boss.x;
+                const dy = this.y - boss.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                return dist < boss.radius + this.size + 2;
+            }
+        }
+
+        // ==================== ЧАСТИЦЫ ====================
+        class Particle {
+            constructor(x, y, color, speed, life) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                const angle = Math.random() * Math.PI * 2;
+                const spd = speed * (0.5 + Math.random());
+                this.vx = Math.cos(angle) * spd;
+                this.vy = Math.sin(angle) * spd;
+                this.life = life;
+                this.maxLife = life;
+                this.size = 2 + Math.random() * 4;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.1; // Гравитация
+                this.life--;
+            }
+            draw(ctx) {
+                const alpha = this.life / this.maxLife;
+                ctx.fillStyle = this.color.replace(')', `,${alpha})`).replace('rgb', 'rgba');
+                if (this.color.startsWith('#')) {
+                    ctx.fillStyle = `rgba(200,150,100,${alpha})`;
+                }
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size * alpha, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            get alive() { return this.life > 0; }
+        }
+
+        function spawnDeathParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle(x, y, color, 4 + Math.random() * 6, 18 + Math.random() * 25));
+            }
+        }
+
+        // ==================== ВХОДНЫЕ ДАННЫЕ ====================
+        const keys = {};
+        let mouseX = W / 2;
+        let mouseY = H / 2;
+        let mouseDown = false;
+
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'KeyB' && gameState === 'playing') {
+                openShop();
+            }
+            // Смена оружия
+            if (gameState === 'playing' && !gamePaused) {
+                const numKeys = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
+                const idx = numKeys.indexOf(e.code);
+                if (idx >= 0 && idx < ownedWeapons.length) {
+                    currentWeaponIndex = idx;
+                    weaponCooldown = 0;
+                    updateHUD();
+                }
+            }
+            if (e.code === 'Escape') {
+                if (gameState === 'shop') closeShop();
+            }
+            e.preventDefault();
+        });
+        window.addEventListener('keyup', (e) => { keys[e.code] = false;
+            e.preventDefault(); });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = W / rect.width;
+            const scaleY = H / rect.height;
+            mouseX = (e.clientX - rect.left) * scaleX;
+            mouseY = (e.clientY - rect.top) * scaleY;
+        });
+        canvas.addEventListener('mousedown', (e) => { if (e.button === 0) mouseDown = true; });
+        canvas.addEventListener('mouseup', (e) => { if (e.button === 0) mouseDown = false; });
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        // ==================== ФУНКЦИИ ИГРЫ ====================
+        function getCurrentWeapon() {
+            return weaponDefs[ownedWeapons[currentWeaponIndex]];
+        }
+
+        function shoot() {
+            if (weaponCooldown > 0 || gamePaused || gameState !== 'playing') return;
+            const wpn = getCurrentWeapon();
+            const px = player.x + Math.cos(player.angle) * 18;
+            const py = player.y + Math.sin(player.angle) * 18;
+            for (let i = 0; i < wpn.bulletCount; i++) {
+                bullets.push(new Bullet(px, py, player.angle, wpn));
+            }
+            weaponCooldown = wpn.fireRate;
+            // Вспышка выстрела
+            spawnDeathParticles(px, py, '#ffffaa', 2);
+            if (wpn.id === 4) {
+                // Базука — отдача
+                screenShake = 12;
+            }
+        }
+
+        function spawnWave(waveNum) {
+            zombies = [];
+            boss = null;
+            bullets = [];
+            const isBossWave = (waveNum % 10 === 0);
+            const baseCount = 4 + waveNum * 2;
+            zombiesRemaining = baseCount + (isBossWave ? 1 : 0); // +1 босс
+            zombiesSpawned = 0;
+            waveActive = true;
+            waveIntermission = false;
+
+            // Спавним зомби
+            const spawnDelay = Math.max(5, 35 - waveNum * 0.3); // Задержка между спавнами уменьшается
+            spawnZombiesGradually(baseCount, spawnDelay, waveNum, isBossWave);
+        }
+
+        function spawnZombiesGradually(count, delay, waveNum, hasBoss) {
+            let spawned = 0;
+            const interval = setInterval(() => {
+                if (gameState !== 'playing' || gamePaused) {
+                    if (gameState === 'gameover' || gameState === 'victory') clearInterval(interval);
+                    return;
+                }
+                if (spawned < count) {
+                    zombies.push(new Zombie(waveNum));
+                    spawned++;
+                    zombiesSpawned++;
+                }
+                if (spawned >= count && hasBoss && !boss) {
+                    boss = new Boss(waveNum);
+                    zombiesSpawned++;
+                }
+                if (spawned >= count && (!hasBoss || boss)) {
+                    clearInterval(interval);
+                }
+                if (gameState !== 'playing') clearInterval(interval);
+            }, delay);
+        }
+
+        function updateHUD() {
+            document.getElementById('waveDisplay').textContent = currentWave;
+            document.getElementById('coinDisplay').textContent = Math.floor(coins);
+            document.getElementById('zombieCount').textContent = 'Осталось: ' + Math.max(0, zombiesRemaining);
+            document.getElementById('hpText').textContent = Math.max(0, Math.ceil(playerHP)) + '/' + playerMaxHP;
+            document.getElementById('weaponName').textContent = getCurrentWeapon().name;
+            const hpBar = document.getElementById('hpBar');
+            const hpPercent = Math.max(0, playerHP / playerMaxHP * 100);
+            hpBar.style.width = hpPercent + '%';
+            if (hpPercent < 25) {
+                hpBar.classList.add('low');
+            } else {
+                hpBar.classList.remove('low');
+            }
+        }
+
+        function openShop() {
+            if (gameState !== 'playing') return;
+            gamePaused = true;
+            gameState = 'shop';
+            document.getElementById('shopOverlay').classList.remove('hidden');
+            document.getElementById('shopOverlay').classList.add('active');
+            document.getElementById('shopCoins').textContent = Math.floor(coins);
+            renderShopItems();
+        }
+
+        function closeShop() {
+            gameState = 'playing';
+            gamePaused = false;
+            document.getElementById('shopOverlay').classList.add('hidden');
+            document.getElementById('shopOverlay').classList.remove('active');
+            updateHUD();
+        }
+
+        function buyWeapon(weaponId) {
+            const def = weaponDefs[weaponId];
+            if (ownedWeapons.includes(weaponId)) return;
+            if (coins >= def.price) {
+                coins -= def.price;
+                ownedWeapons.push(weaponId);
+                ownedWeapons.sort((a, b) => a - b);
+                // Автоэкипировка
+                currentWeaponIndex = ownedWeapons.indexOf(weaponId);
+                weaponCooldown = 0;
+                renderShopItems();
+                document.getElementById('shopCoins').textContent = Math.floor(coins);
+                updateHUD();
+            }
+        }
+
+        function equipWeapon(weaponId) {
+            if (!ownedWeapons.includes(weaponId)) return;
+            currentWeaponIndex = ownedWeapons.indexOf(weaponId);
+            weaponCooldown = 0;
+            renderShopItems();
+            updateHUD();
+        }
+
+        function renderShopItems() {
+            const grid = document.getElementById('shopGrid');
+            grid.innerHTML = '';
+            weaponDefs.forEach((def) => {
+                const owned = ownedWeapons.includes(def.id);
+                const equipped = owned && currentWeaponIndex === ownedWeapons.indexOf(def.id);
+                const div = document.createElement('div');
+                div.className = 'shop-item';
+                let actionBtn = '';
+                if (equipped) {
+                    actionBtn = '<button class="btn small equipped">✅ Экипировано</button>';
+                } else if (owned) {
+                    actionBtn =
+                        `<button class="btn small" onclick="equipWeapon(${def.id})" style="background:linear-gradient(180deg,#6b5a1a 0%,#3a2a0a 100%);border-color:#b8901a;">🔫 Взять</button>`;
+                } else {
+                    actionBtn =
+                        `<button class="btn small buy" onclick="buyWeapon(${def.id})">Купить — ${def.price} 🪙</button>`;
+                }
+                div.innerHTML = `
+                    <span class="wpn-name">${def.name}</span>
+                    <span class="wpn-stats">${def.desc}</span>
+                    <span class="wpn-price">${owned ? (equipped ? 'Активно' : 'В наличии') : 'Цена: ' + def.price + ' монет'}</span>
+                    <span class="wpn-actions">${actionBtn}</span>
+                `;
+                grid.appendChild(div);
+            });
+            document.getElementById('shopCoins').textContent = Math.floor(coins);
+        }
+
+        function endGame() {
+            gameState = 'gameover';
+            gamePaused = true;
+            waveActive = false;
+            document.getElementById('gameOverOverlay').classList.remove('hidden');
+            document.getElementById('gameOverOverlay').classList.add('active');
+            document.getElementById('goWave').textContent = currentWave;
+            document.getElementById('goCoins').textContent = Math.floor(coins);
+        }
+
+        function victory() {
+            gameState = 'victory';
+            gamePaused = true;
+            waveActive = false;
+            document.getElementById('victoryOverlay').classList.remove('hidden');
+            document.getElementById('victoryOverlay').classList.add('active');
+        }
+
+        function startGame() {
+            // Сброс
+            playerHP = playerMaxHP;
+            coins = 0;
+            currentWave = 1;
+            ownedWeapons = [0];
+            currentWeaponIndex = 0;
+            weaponCooldown = 0;
+            zombies = [];
+            bullets = [];
+            particles = [];
+            boss = null;
+            waveActive = false;
+            waveIntermission = true;
+            intermissionTimer = INTERMISSION_DURATION;
+            gamePaused = false;
+            invincibilityFrames = 0;
+            screenShake = 0;
+            player = new Player();
+            player.x = W / 2;
+            player.y = H / 2;
+
+            document.getElementById('menuOverlay').classList.add('hidden');
+            document.getElementById('menuOverlay').classList.remove('active');
+            document.getElementById('gameOverOverlay').classList.add('hidden');
+            document.getElementById('gameOverOverlay').classList.remove('active');
+            document.getElementById('victoryOverlay').classList.add('hidden');
+            document.getElementById('victoryOverlay').classList.remove('active');
+            document.getElementById('shopOverlay').classList.add('hidden');
+            document.getElementById('shopOverlay').classList.remove('active');
+
+            gameState = 'playing';
+            updateHUD();
+        }
+
+        function restartGame() {
+            document.getElementById('gameOverOverlay').classList.add('hidden');
+            document.getElementById('gameOverOverlay').classList.remove('active');
+            document.getElementById('victoryOverlay').classList.add('hidden');
+            document.getElementById('victoryOverlay').classList.remove('active');
+            startGame();
+        }
+
+        // ==================== ОТРИСОВКА ФОНА ====================
+        function drawBackground(ctx) {
+            // Небо
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+            skyGrad.addColorStop(0, '#1a2a3a');
+            skyGrad.addColorStop(0.5, '#2a1a2a');
+            skyGrad.addColorStop(1, '#0d0d1a');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, W, H);
+
+            // Луна
+            ctx.fillStyle = '#ffe8c0';
+            ctx.beginPath();
+            ctx.arc(800, 80, 45, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,240,210,0.3)';
+            ctx.beginPath();
+            ctx.arc(800, 80, 55, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Здания в китайском стиле (силуэты)
+            drawChineseBuilding(ctx, 30, 280, 160, 300, '#1a1020');
+            drawChineseBuilding(ctx, 200, 240, 200, 340, '#1a1222');
+            drawChineseBuilding(ctx, 580, 260, 180, 320, '#1a1020');
+            drawChineseBuilding(ctx, 750, 220, 220, 360, '#1a1222');
+            drawChineseBuilding(ctx, 900, 300, 120, 280, '#1a1020');
+
+            // Фонарики
+            const lanternPositions = [
+                { x: 80, y: 180 }, { x: 250, y: 150 }, { x: 620, y: 160 }, { x: 800, y: 130 }, { x: 920, y: 200 }
+            ];
+            lanternPositions.forEach((lp, i) => {
+                const sway = Math.sin(Date.now() * 0.002 + i) * 3;
+                ctx.fillStyle = '#cc3333';
+                ctx.beginPath();
+                ctx.ellipse(lp.x + sway, lp.y, 10, 14, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(255,180,60,0.6)';
+                ctx.beginPath();
+                ctx.arc(lp.x + sway, lp.y, 6, 0, Math.PI * 2);
+                ctx.fill();
+                // Веревка
+                ctx.strokeStyle = '#886644';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(lp.x, lp.y - 16);
+                ctx.lineTo(lp.x, lp.y - 40 - Math.abs(sway) * 0.5);
+                ctx.stroke();
+                // Свечение
+                const glowGrad = ctx.createRadialGradient(lp.x + sway, lp.y, 3, lp.x + sway, lp.y, 30);
+                glowGrad.addColorStop(0, 'rgba(255,150,40,0.4)');
+                glowGrad.addColorStop(1, 'rgba(255,100,20,0)');
+                ctx.fillStyle = glowGrad;
+                ctx.beginPath();
+                ctx.arc(lp.x + sway, lp.y, 30, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Земля
+            ctx.fillStyle = '#1a1a0d';
+            ctx.fillRect(0, H - 80, W, 80);
+            ctx.fillStyle = '#2a2a15';
+            ctx.fillRect(0, H - 75, W, 5);
+
+            // Камни на земле
+            ctx.fillStyle = '#3a3a25';
+            for (let i = 0; i < 15; i++) {
+                const rx = (i * 73 + 40) % W;
+                const ry = H - 50 + (i * 31) % 40;
+                ctx.beginPath();
+                ctx.ellipse(rx, ry, 8 + (i % 5) * 3, 4 + (i % 3) * 2, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Иероглифы на фоне (декоративные)
+            ctx.fillStyle = 'rgba(180,40,40,0.08)';
+            ctx.font = 'bold 60px serif';
+            ctx.fillText('殭屍', 400, 200);
+            ctx.fillText('生存', 150, 400);
+            ctx.fillText('战斗', 650, 420);
+        }
+
+        function drawChineseBuilding(ctx, x, y, w, h, color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(x, y, w, h);
+            // Крыша с загнутыми краями
+            ctx.fillStyle = '#2a1515';
+            ctx.beginPath();
+            ctx.moveTo(x - 15, y);
+            ctx.quadraticCurveTo(x + w * 0.2, y - 35, x + w * 0.5, y - 30);
+            ctx.quadraticCurveTo(x + w * 0.8, y - 35, x + w + 15, y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#4a2020';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            // Окна
+            ctx.fillStyle = 'rgba(255,200,100,0.3)';
+            for (let wy = y + 30; wy < y + h - 30; wy += 50) {
+                for (let wx = x + 20; wx < x + w - 25; wx += 40) {
+                    ctx.fillRect(wx, wy, 22, 26);
+                    ctx.strokeStyle = '#3a2020';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(wx, wy, 22, 26);
+                }
+            }
+        }
+
+        // ==================== ГЛАВНЫЙ ИГРОВОЙ ЦИКЛ ====================
+        function update() {
+            if (gameState !== 'playing' || gamePaused) return;
+
+            // Интермиссия между волнами
+            if (waveIntermission) {
+                intermissionTimer--;
+                if (intermissionTimer <= 0) {
+                    waveIntermission = false;
+                    spawnWave(currentWave);
+                    updateHUD();
+                }
+                // Во время интермиссии тоже можно стрелять (но зомби нет)
+                if (mouseDown && weaponCooldown <= 0) {
+                    shoot();
+                }
+                if (weaponCooldown > 0) weaponCooldown--;
+                player.update();
+                updateParticles();
+                updateBullets(); // Пули всё равно обновляются
+                return;
+            }
+
+            // Обновление игрока
+            player.update();
+
+            // Стрельба
+            if (mouseDown && weaponCooldown <= 0) {
+                shoot();
+            }
+            if (weaponCooldown > 0) weaponCooldown--;
+
+            // Обновление зомби
+            for (const z of zombies) {
+                z.update(player);
+                if (z.dead && z.deathTimer <= 0) {
+                    // Удаляем мёртвых
+                }
+            }
+            // Очистка мёртвых зомби
+            zombies = zombies.filter(z => !z.dead || z.deathTimer > 0);
+
+            // Обновление босса
+            if (boss) {
+                boss.update(player);
+                if (boss.dead && boss.deathTimer <= 0) {
+                    boss = null;
+                }
+            }
+
+            // Обновление пуль
+            updateBullets();
+
+            // Обновление частиц
+            updateParticles();
+
+            // Экранный шейк
+            if (screenShake > 0) {
+                shakeX = (Math.random() - 0.5) * screenShake;
+                shakeY = (Math.random() - 0.5) * screenShake;
+                screenShake *= 0.85;
+                if (screenShake < 0.5) screenShake = 0;
+            } else {
+                shakeX = 0;
+                shakeY = 0;
+            }
+
+            // Проверка завершения волны
+            if (waveActive && zombiesRemaining <= 0 && zombies.filter(z => !z.dead).length === 0 && !boss) {
+                waveActive = false;
+                currentWave++;
+                if (currentWave > 100) {
+                    victory();
+                    return;
+                }
+                waveIntermission = true;
+                intermissionTimer = INTERMISSION_DURATION;
+                updateHUD();
+            }
+
+            updateHUD();
+        }
+
+        function updateBullets() {
+            for (const bullet of bullets) {
+                if (!bullet.alive) continue;
+                bullet.update();
+                // Проверка попадания в зомби
+                let hit = false;
+                for (const z of zombies) {
+                    if (bullet.checkHitZombie(z)) {
+                        z.takeDamage(bullet.damage);
+                        hit = true;
+                        if (bullet.aoe) {
+                            // AoE взрыв
+                            applyAoeDamage(bullet.x, bullet.y, bullet.aoeRadius, bullet.damage * 0.6);
+                            spawnDeathParticles(bullet.x, bullet.y, '#ff6600', 20);
+                            spawnDeathParticles(bullet.x, bullet.y, '#ffcc00', 12);
+                            screenShake = Math.max(screenShake, 15);
+                        }
+                        break;
+                    }
+                }
+                // Проверка попадания в босса
+                if (!hit && boss && bullet.checkHitBoss(boss)) {
+                    boss.takeDamage(bullet.damage);
+                    hit = true;
+                    if (bullet.aoe) {
+                        applyAoeDamage(bullet.x, bullet.y, bullet.aoeRadius, bullet.damage * 0.5);
+                        spawnDeathParticles(bullet.x, bullet.y, '#ff6600', 20);
+                        spawnDeathParticles(bullet.x, bullet.y, '#ffcc00', 12);
+                        screenShake = Math.max(screenShake, 15);
+                    }
+                }
+                if (hit) {
+                    bullet.alive = false;
+                    spawnDeathParticles(bullet.x, bullet.y, '#ffcc88', 3);
+                }
+            }
+            bullets = bullets.filter(b => b.alive);
+        }
+
+        function applyAoeDamage(x, y, radius, damage) {
+            for (const z of zombies) {
+                if (z.dead) continue;
+                const dx = z.x - x;
+                const dy = z.y - y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < radius) {
+                    const falloff = 1 - (dist / radius) * 0.5;
+                    z.takeDamage(damage * falloff);
+                }
+            }
+            if (boss && !boss.dead) {
+                const dx = boss.x - x;
+                const dy = boss.y - y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < radius) {
+                    const falloff = 1 - (dist / radius) * 0.4;
+                    boss.takeDamage(damage * falloff);
+                }
+            }
+        }
+
+        function updateParticles() {
+            for (const p of particles) p.update();
+            particles = particles.filter(p => p.alive);
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, W, H);
+            ctx.save();
+
+            // Шейк
+            if (shakeX !== 0 || shakeY !== 0) {
+                ctx.translate(shakeX, shakeY);
+            }
+
+            // Фон
+            drawBackground(ctx);
+
+            // Частицы (под персонажами)
+            for (const p of particles) p.draw(ctx);
+
+            // Зомби
+            for (const z of zombies) z.draw(ctx);
+
+            // Босс
+            if (boss) boss.draw(ctx);
+
+            // Игрок
+            if (player) player.draw(ctx);
+
+            // Пули
+            for (const b of bullets) {
+                if (b.alive) b.draw(ctx);
+            }
+
+            // Интермиссия — обратный отсчёт
+            if (waveIntermission && gameState === 'playing') {
+                const secs = Math.ceil(intermissionTimer / 60);
+                ctx.fillStyle = 'rgba(0,0,0,0.6)';
+                ctx.fillRect(W / 2 - 120, H / 2 - 50, 240, 80);
+                ctx.strokeStyle = '#d4a017';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(W / 2 - 120, H / 2 - 50, 240, 80);
+                ctx.fillStyle = '#f0d060';
+                ctx.font = 'bold 22px Georgia';
+                ctx.textAlign = 'center';
+                ctx.fillText(`Волна ${currentWave}`, W / 2, H / 2 - 10);
+                ctx.fillText(`через ${secs}...`, W / 2, H / 2 + 22);
+                if (currentWave % 10 === 0 && currentWave > 0) {
+                    ctx.fillStyle = '#ff4444';
+                    ctx.font = 'bold 16px Georgia';
+                    ctx.fillText('👹 БОСС-ВОЛНА! 👹', W / 2, H / 2 + 44);
+                }
+            }
+
+            ctx.restore();
+
+            // Визуальный эффект низкого HP (красная виньетка)
+            if (playerHP < playerMaxHP * 0.3 && playerHP > 0) {
+                const alpha = (1 - playerHP / (playerMaxHP * 0.3)) * 0.4;
+                const vignetteGrad = ctx.createRadialGradient(W / 2, H / 2, W * 0.3, W / 2, H / 2, W * 0.8);
+                vignetteGrad.addColorStop(0, 'rgba(255,0,0,0)');
+                vignetteGrad.addColorStop(1, `rgba(180,0,0,${alpha})`);
+                ctx.fillStyle = vignetteGrad;
+                ctx.fillRect(0, 0, W, H);
+            }
+        }
+
+        function gameLoop() {
+            update();
+            render();
+
+            // Авто-открытие лавки между волнами (опционально)
+            if (waveIntermission && intermissionTimer === INTERMISSION_DURATION - 5 && gameState === 'playing') {
+                // Можно раскомментировать для авто-открытия:
+                // openShop();
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+        player = new Player();
+        player.x = W / 2;
+        player.y = H / 2;
+        updateHUD();
+        renderShopItems();
+
+        // Показываем меню
+        document.getElementById('menuOverlay').classList.add('active');
+        document.getElementById('menuOverlay').classList.remove('hidden');
+
+        // Запуск цикла
+        gameLoop();
+
+        console.log('🧟 Игра "Выживание в Китае" загружена!');
+        console.log('🎯 Управление: WASD — движение, Мышь — прицеливание и стрельба');
+        console.log('🔫 1-5 — смена оружия, B — лавка');
+        console.log('💀 5 монет за зомби, 30 за босса');
+        console.log('🏆 100 волн до победы!');
+        console.log('📏 Строк кода: ~1500');
+    </script>
+</body>
+</html>
